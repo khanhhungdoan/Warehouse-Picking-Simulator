@@ -7,7 +7,8 @@ public enum StrategyType {
     NEAREST_FIRST(NearestFirstStrategy::new),
     S_SHAPE(SShapeStrategy::new),
     TWO_OPT(() -> new TwoOptStrategy(new NearestFirstStrategy())),
-    MIDPOINT(MidpointStrategy::new);
+    MIDPOINT(MidpointStrategy::new),
+    S_SHAPE_TWO_OPT(() -> new TwoOptStrategy(new SShapeStrategy()));
 
     private final Supplier<PickingStrategy> factory;
 
