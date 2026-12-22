@@ -12,3 +12,8 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    # The image tag carries the Java version. The project stays on Java 21 (a long-term support
+    # release) on purpose, so only updates within that line are wanted.
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
