@@ -1,0 +1,32 @@
+services:
+  db:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_DB: picksim
+      POSTGRES_USER: picksim
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
+    volumes:
+      - db-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U picksim -d picksim"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  api:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DB_URL: jdbc:postgresql://db:5432/picksim
+      DB_USER: picksim
+      DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?Set ADMIN_PASSWORD in .env}
+      PLANNER_PASSWORD: ${PLANNER_PASSWORD:?Set PLANNER_PASSWORD in .env}
+    ports:
+      # Only reachable from this computer. There is no HTTPS here, so do not expose it as it is.
+      - "127.0.0.1:8080:8080"
+
+volumes:
+  db-data:
