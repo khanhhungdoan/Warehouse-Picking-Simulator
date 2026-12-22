@@ -1,26 +1,62 @@
 # Picksim: warehouse order-picking simulator
 
+[![CI](https://github.com/khanhhungdoan/Warehouse-Picking-Simulator/actions/workflows/ci.yml/badge.svg)](https://github.com/khanhhungdoan/Warehouse-Picking-Simulator/actions/workflows/ci.yml)
+
 In a warehouse, people or robots walk to shelves and collect the items of each order. Picksim simulates a picking team and compares ways to plan their routes. It answers one question: **which strategy gets the most order lines picked per hour?**
 
 ## Result
 
-In a 10-aisle warehouse with 10 pickers and 30 lines per order, the S-shape strategy gave **14.3% more throughput** than nearest-first, even though its pickers walked **2.5% further**. Pickers got in each other's way less.
+**S-shape routing gave 14.3% more throughput than nearest-first, but only when an aisle fits one picker at a time.** When two pickers fit in an aisle, the gain fell to 2.3%, about the same as 2-opt.
 
-10 pickers, 200 random order sets of 100 orders. Every strategy gets the same order sets. The range is a 95% confidence interval.
+The busy case is 10 aisles, 10 pickers and 30 lines per order. Each number comes from 200 random order sets of 100 orders, and every strategy gets the same order sets. The change is the mean of the per-order-set changes, with a 95% confidence interval.
 
-| Aisles | Lines per order | S-shape vs nearest-first | 2-opt vs nearest-first | Midpoint vs nearest-first | S-shape + 2-opt vs nearest-first |
-|---|---|---|---|---|---|
-| 10 | 5 | -4.3% (-4.6 to -4.0) | +2.8% (+2.5 to +3.1) | -2.0% (-2.3 to -1.6) | +2.3% (+1.9 to +2.6) |
-| 10 | 15 | +2.0% (+1.6 to +2.3) | +2.1% (+1.8 to +2.5) | -3.6% (-4.0 to -3.2) | +1.7% (+1.4 to +2.1) |
-| 10 | 30 | **+14.3%** (+13.8 to +14.7) | +0.8% (+0.5 to +1.1) | -5.3% (-5.7 to -4.9) | +2.5% (+2.1 to +2.9) |
-| 5 | 30 | -4.4% (-5.2 to -3.6) | +1.2% (+0.8 to +1.6) | -9.6% (-10.5 to -8.8) | +1.1% (+0.6 to +1.6) |
-| 20 | 30 | +2.6% (+2.4 to +2.9) | +3.5% (+3.2 to +3.7) | -0.4% (-0.7 to -0.1) | +2.8% (+2.5 to +3.0) |
+### Why S-shape wins in the busy case
 
-No strategy wins everywhere. 2-opt gives a small gain in every case tested. S-shape gives a large gain in one situation and a loss in others. Midpoint never beat nearest-first here: it comes close with small orders and falls further behind as orders grow, when its routes get up to 11% longer (24% in the 5-aisle case).
+S-shape enters each aisle with stops exactly once, which is the minimum. Each entry is a chance to find the aisle occupied, so fewer entries mean less waiting.
 
-**Why S-shape wins in the busy case:** S-shape + 2-opt visits the same stops as S-shape, but 2-opt reorders them to make the route shorter. Its routes were 6% shorter than S-shape's, yet the 14.3% gain fell to 2.5%, and pickers spent 29% of their time waiting instead of 19%. So the gain comes from every picker moving through the aisles in the same direction, not from walking less.
+| Strategy | Throughput vs nearest-first | Distance vs nearest-first | Aisle entries per order | Time spent waiting |
+|---|---|---|---|---|
+| Nearest-first | baseline | +0.0% | 10.85 | 29% |
+| S-shape | **+14.3%** (+13.8 to +14.7) | +2.5% | **9.64** | 19% |
+| S-shape + 2-opt | +2.5% (+2.1 to +2.9) | -3.7% | 10.26 | 29% |
+| 2-opt | +0.8% (+0.5 to +1.1) | -5.0% | 10.65 | 31% |
+| Midpoint | -5.3% (-5.7 to -4.9) | +10.9% | 15.35 | 29% |
+| Control: each aisle once, always front to back | -0.6% (-1.1 to -0.2) | +21.9% | 9.64 | 21% |
 
-Run the experiment yourself (about 15 seconds, needs Java 21):
+The control row explains the other half. It also enters each aisle once and waits much less than nearest-first, but its routes are 22% longer, so the gain disappears. The serpentine (up one aisle, down the next) keeps that extra distance down to 2.5%.
+
+The same measure explains the losers. 2-opt makes S-shape's routes shorter but splits some aisles into two visits, so most of the gain is lost. Midpoint enters every aisle except the last twice (front half going out, back half coming back), and its routes are 11% longer.
+
+Note that the simulation has no direction of travel. An aisle is simply full or not, whichever end a picker comes from.
+
+### The gain needs congestion
+
+With one picker, S-shape is slightly worse than nearest-first. The gain grows as pickers start to wait for each other (30 lines per order, one picker per aisle):
+
+| Pickers | S-shape vs nearest-first | Nearest-first waiting | S-shape waiting |
+|---|---|---|---|
+| 1 | -1.4% (-1.5 to -1.3) | 0% | 0% |
+| 2 | +1.0% (+0.8 to +1.1) | 3% | 0% |
+| 5 | +9.5% (+9.3 to +9.7) | 13% | 4% |
+| 10 | +14.3% (+13.8 to +14.7) | 29% | 19% |
+
+### The result depends on one assumption
+
+The model assumes one picker fills a whole aisle, even a 30-bay one. That is the strictest possible assumption, and the result depends on it (10 pickers, 30 lines per order):
+
+| Pickers per aisle | S-shape vs nearest-first | 2-opt vs nearest-first | Nearest-first waiting |
+|---|---|---|---|
+| 1 | **+14.3%** (+13.8 to +14.7) | +0.8% (+0.5 to +1.1) | 29% |
+| 2 | +2.3% (+2.1 to +2.5) | +2.5% (+2.3 to +2.7) | 7% |
+| Unlimited | -0.8% (-0.9 to -0.7) | +3.2% (+3.1 to +3.3) | 0% |
+
+So S-shape is the best choice only in narrow aisles where pickers cannot pass each other. Where they can pass, 2-opt's shorter routes win.
+
+### Other cases
+
+S-shape loses with small orders (-4.3% at 5 lines per order) and in a small 5-aisle building (-4.4%). 2-opt gives a small gain in every case tested. Midpoint never beat nearest-first. `StrategyExperiment` prints all cases.
+
+Run the experiment yourself (about 40 seconds, needs Java 21):
 
 ```
 ./mvnw -q -pl engine compile
@@ -46,7 +82,7 @@ On Windows, use `.\mvnw.cmd` instead of `./mvnw`.
 
 **Simulation:** a discrete-event simulation, which means the clock jumps from one event to the next. An aisle fits one picker at a time, and others wait at its entrance. The same seed always gives the same result.
 
-**Simplifications:** walking speed (1 m/s) and pick time (5 s per unit) are assumed values, not measurements. Pickers wait only for aisles, not in the cross-aisles or at the depot. Each picker carries one order at a time, and there is no limit on what they can carry.
+**Simplifications:** by default one picker fills a whole aisle. The main result depends on this, see above. In code, `SimulationConfig.withAisleCapacity` changes it, and the API always uses one. Walking speed (1 m/s) and pick time (5 s per unit) are assumed values, not measurements. Pickers wait only for aisles, not in the cross-aisles or at the depot. Each picker carries one order at a time, and there is no limit on what they can carry.
 
 ## Run the API
 
@@ -99,7 +135,7 @@ To send your own orders:
 |---|---|
 | Access without an account | Every endpoint needs a login. Endpoints without an explicit rule are closed to everyone. |
 | Planner acts as admin | Roles are checked on the server, and tests cover it. |
-| Huge simulations that block the server | Upper limits on warehouse size, pickers, orders and lines. |
+| Huge simulations that block the server | Upper limits on warehouse size, pickers, orders and lines. The largest allowed comparison (50 aisles x 100 bays, 50 pickers, 500 orders of 50 lines, all strategies) took about 0.35 seconds of simulation on a 4-core test machine. |
 | SQL injection | All queries go through JPA with parameters. |
 | Stolen passwords from the code or logs | Passwords come from environment variables, are hashed with BCrypt in memory and are left out of error messages. Missing or short ones stop the app at startup. |
 | Vulnerable libraries | Dependabot suggests updates, and CI fails a pull request that adds a library with a known vulnerability. |

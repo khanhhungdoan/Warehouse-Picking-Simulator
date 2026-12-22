@@ -47,6 +47,47 @@ class WarehouseSimulatorTest {
     }
 
     @Test
+    void aisleWithRoomForTwoLetsBothPickersInWithoutWaiting() {
+        List<Order> orders = List.of(order("a", 1, 4, 1), order("b", 1, 4, 1));
+        SimulationConfig roomForTwo = new SimulationConfig(2, 1, 3, 2);
+
+        SimulationResult result = new WarehouseSimulator(warehouse, roomForTwo).run(orders, nearestFirst);
+
+        assertThat(result.totalWaitSeconds()).isZero();
+        assertThat(result.makespanSeconds()).isEqualTo(5 + 11 + 5);
+    }
+
+    @Test
+    void thirdPickerWaitsWhenTheAisleHoldsTwo() {
+        List<Order> orders = List.of(order("a", 1, 4, 1), order("b", 1, 4, 1), order("c", 1, 4, 1));
+        SimulationConfig roomForTwo = new SimulationConfig(3, 1, 3, 2);
+
+        SimulationResult result = new WarehouseSimulator(warehouse, roomForTwo).run(orders, nearestFirst);
+
+        assertThat(result.totalWaitSeconds()).isEqualTo(11);
+    }
+
+    @Test
+    void countsOneAisleEntryPerAisleVisit() {
+        // Two stops in aisle 1 are one visit. Aisle 3 is a second visit.
+        Order order = new Order("a", List.of(new OrderLine(warehouse.itemAt(1, 2), 1),
+                new OrderLine(warehouse.itemAt(1, 6), 1), new OrderLine(warehouse.itemAt(3, 4), 1)));
+
+        SimulationResult result = simulator(1, 3).run(List.of(order), nearestFirst);
+
+        assertThat(result.aisleEntries()).isEqualTo(2);
+        assertThat(result.aisleEntriesPerOrder()).isEqualTo(2);
+    }
+
+    @Test
+    void unlimitedAislesMeanNobodyEverWaits() {
+        List<Order> orders = new OrderGenerator(warehouse).generate(3, 60, 8);
+        SimulationConfig unlimited = new SimulationConfig(6, 1, 3).withAisleCapacity(SimulationConfig.UNLIMITED);
+
+        assertThat(new WarehouseSimulator(warehouse, unlimited).run(orders, nearestFirst).totalWaitSeconds()).isZero();
+    }
+
+    @Test
     void pickersInDifferentAislesDoNotWait() {
         List<Order> orders = List.of(order("a", 1, 4, 1), order("b", 2, 4, 1));
 

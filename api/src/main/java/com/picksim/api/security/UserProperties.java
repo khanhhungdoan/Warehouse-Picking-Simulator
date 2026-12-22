@@ -2,13 +2,16 @@ package com.picksim.api.security;
 
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
+import java.nio.charset.StandardCharsets;
+
 /** Passwords come from environment variables. Bad values stop the application at startup. */
 @ConfigurationProperties("picksim.users")
 record UserProperties(String adminPassword, String plannerPassword) {
 
-    private static final int MIN_LENGTH = 12;
-    // BCrypt reads only the first 72 bytes, so longer passwords are not supported.
-    private static final int MAX_LENGTH = 72;
+    private static final int MIN_CHARACTERS = 12;
+    // BCrypt reads only the first 72 bytes and ignores the rest. Letters such as "ä" take two bytes
+    // in UTF-8, so the limit is checked in bytes, not characters.
+    private static final int MAX_BYTES = 72;
 
     UserProperties {
         check("ADMIN_PASSWORD", adminPassword);
@@ -16,9 +19,11 @@ record UserProperties(String adminPassword, String plannerPassword) {
     }
 
     private static void check(String variable, String password) {
-        if (password == null || password.length() < MIN_LENGTH || password.length() > MAX_LENGTH) {
-            throw new IllegalArgumentException(
-                    variable + " must have " + MIN_LENGTH + " to " + MAX_LENGTH + " characters");
+        if (password == null || password.length() < MIN_CHARACTERS) {
+            throw new IllegalArgumentException(variable + " must have at least " + MIN_CHARACTERS + " characters");
+        }
+        if (password.getBytes(StandardCharsets.UTF_8).length > MAX_BYTES) {
+            throw new IllegalArgumentException(variable + " must be at most " + MAX_BYTES + " bytes in UTF-8");
         }
     }
 

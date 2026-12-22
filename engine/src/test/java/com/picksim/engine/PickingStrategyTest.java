@@ -33,6 +33,15 @@ class PickingStrategyTest {
         }
     }
 
+    @ParameterizedTest
+    @EnumSource(StrategyType.class)
+    void everyStrategyHandlesNoStopsAndOneStop(StrategyType type) {
+        Location only = new Location(3, 7);
+
+        assertThat(type.create().planRoute(warehouse, List.of())).isEmpty();
+        assertThat(type.create().planRoute(warehouse, List.of(only))).containsExactly(only);
+    }
+
     @Test
     void nearestFirstGoesToTheClosestRemainingStop() {
         Location near = new Location(0, 2);

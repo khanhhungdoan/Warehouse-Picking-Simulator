@@ -21,15 +21,24 @@ class UserPropertiesTest {
     void refusesToStartWhenAPasswordIsMissing() {
         runner.withPropertyValues("ADMIN_PASSWORD=" + GOOD_PASSWORD)
                 .run(context -> assertThat(context).getFailure().rootCause()
-                        .hasMessageContaining("PLANNER_PASSWORD must have"));
+                        .hasMessageContaining("PLANNER_PASSWORD must have at least"));
     }
 
     @Test
     void refusesShortPasswordsWithoutRepeatingThemInTheError() {
         runner.withPropertyValues("ADMIN_PASSWORD=short-one", "PLANNER_PASSWORD=" + GOOD_PASSWORD)
                 .run(context -> assertThat(context).getFailure().rootCause()
-                        .hasMessageContaining("ADMIN_PASSWORD must have")
+                        .hasMessageContaining("ADMIN_PASSWORD must have at least")
                         .hasMessageNotContaining("short-one"));
+    }
+
+    @Test
+    void refusesPasswordsLongerThan72BytesEvenWhenUnder72Characters() {
+        String twoByteLetters = "ä".repeat(40); // 40 characters, 80 bytes
+
+        runner.withPropertyValues("ADMIN_PASSWORD=" + twoByteLetters, "PLANNER_PASSWORD=" + GOOD_PASSWORD)
+                .run(context -> assertThat(context).getFailure().rootCause()
+                        .hasMessageContaining("ADMIN_PASSWORD must be at most 72 bytes"));
     }
 
     @Test

@@ -17,7 +17,7 @@ import java.util.Queue;
  * Discrete-event simulation of a picking team: the clock jumps from one event to the next.
  *
  * <p>Each free picker takes the next order, plans a route with the strategy, walks it and returns
- * to the depot. An aisle holds one picker at a time. A picker leaves an aisle before asking for the
+ * to the depot. An aisle holds a limited number of pickers (one by default). A picker leaves an aisle before asking for the
  * next one, so nobody holds one aisle while waiting for another and a deadlock cannot happen.
  */
 public final class WarehouseSimulator {
@@ -54,12 +54,13 @@ public final class WarehouseSimulator {
         private int linesPicked;
         private double totalDistance;
         private double totalWait;
+        private int aisleEntries;
 
         Run(List<Order> orders, PickingStrategy strategy) {
             this.openOrders = new ArrayDeque<>(orders);
             this.strategy = strategy;
             for (int i = 0; i < warehouse.aisles(); i++) {
-                aisles.add(new Aisle());
+                aisles.add(new Aisle(config.aisleCapacity()));
             }
         }
 
@@ -68,7 +69,8 @@ public final class WarehouseSimulator {
                 startNextOrder();
             }
             events.runUntilEmpty();
-            return new SimulationResult(ordersCompleted, linesPicked, events.now(), totalDistance, totalWait);
+            return new SimulationResult(ordersCompleted, linesPicked, events.now(), totalDistance, totalWait,
+                    aisleEntries);
         }
 
         private void startNextOrder() {
@@ -87,6 +89,7 @@ public final class WarehouseSimulator {
         private void requestAisle(Trip trip, int visitIndex, AisleEnd entry) {
             Aisle aisle = aisles.get(trip.visits.get(visitIndex).aisle());
             double arrivedAt = events.now();
+            aisleEntries++;
             aisle.enter(() -> {
                 totalWait += events.now() - arrivedAt;
                 pickInAisle(trip, visitIndex, entry, aisle);

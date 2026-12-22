@@ -11,8 +11,8 @@ import java.util.List;
 public interface PickingStrategy {
 
     /**
-     * @param stops distinct locations to visit
-     * @return a new list with exactly the same locations, in visiting sequence
+     * @param stops distinct locations to visit; may be empty
+     * @return a new list with exactly the same locations, in visiting sequence (empty for no stops)
      */
     List<Location> planRoute(Warehouse warehouse, Collection<Location> stops);
 }

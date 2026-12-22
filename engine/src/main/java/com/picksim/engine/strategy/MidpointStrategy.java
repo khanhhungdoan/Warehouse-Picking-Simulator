@@ -24,6 +24,9 @@ public final class MidpointStrategy implements PickingStrategy {
 
     @Override
     public List<Location> planRoute(Warehouse warehouse, Collection<Location> stops) {
+        if (stops.isEmpty()) {
+            return new ArrayList<>(); // Nothing to visit. The code below needs at least one aisle.
+        }
         SortedMap<Integer, List<Location>> stopsByAisle = new TreeMap<>();
         for (Location stop : stops) {
             stopsByAisle.computeIfAbsent(stop.aisle(), aisle -> new ArrayList<>()).add(stop);
