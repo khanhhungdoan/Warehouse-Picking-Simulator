@@ -75,7 +75,7 @@ class ApiIntegrationTest {
 
         String first = send(post("/api/comparisons").with(PLANNER), body)
                 .andExpect(status().isCreated())
-                .andExpect(jsonPath("$[*].strategy", contains("NEAREST_FIRST", "S_SHAPE", "TWO_OPT")))
+                .andExpect(jsonPath("$[*].strategy", contains("NEAREST_FIRST", "S_SHAPE", "TWO_OPT", "MIDPOINT")))
                 .andReturn().getResponse().getContentAsString();
         double throughput = JsonPath.read(first, "$[2].linesPerHour");
 
@@ -83,7 +83,7 @@ class ApiIntegrationTest {
                 .andExpect(jsonPath("$[2].linesPerHour").value(throughput));
         mvc.perform(get("/api/simulations").param("warehouseId", "" + warehouseId).with(PLANNER))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$", hasSize(6)));
+                .andExpect(jsonPath("$", hasSize(8)));
     }
 
     @Test

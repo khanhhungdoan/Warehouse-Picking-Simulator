@@ -3,6 +3,7 @@ package com.picksim.engine;
 import com.picksim.engine.model.Location;
 import com.picksim.engine.model.Warehouse;
 import com.picksim.engine.simulation.OrderGenerator;
+import com.picksim.engine.strategy.MidpointStrategy;
 import com.picksim.engine.strategy.NearestFirstStrategy;
 import com.picksim.engine.strategy.PickingStrategy;
 import com.picksim.engine.strategy.SShapeStrategy;
@@ -48,6 +49,29 @@ class PickingStrategyTest {
 
         assertThat(new SShapeStrategy().planRoute(warehouse, stops)).containsExactly(
                 new Location(0, 1), new Location(0, 8), new Location(2, 9), new Location(2, 3));
+    }
+
+    @Test
+    void midpointPicksFrontHalvesOnTheWayOutAndBackHalvesOnTheWayBack() {
+        // 12 bays, so the midpoint is bay 6.
+        List<Location> stops = List.of(
+                new Location(0, 10), new Location(0, 2),
+                new Location(2, 3), new Location(2, 11),
+                new Location(3, 9), new Location(3, 5),
+                new Location(5, 7));
+
+        assertThat(new MidpointStrategy().planRoute(warehouse, stops)).containsExactly(
+                new Location(0, 2), new Location(2, 3), new Location(3, 5),     // out: front halves
+                new Location(5, 7),                                             // last aisle: all of it
+                new Location(3, 9), new Location(2, 11), new Location(0, 10));  // back: back halves
+    }
+
+    @Test
+    void midpointWithOneAisleWalksItFrontToBack() {
+        List<Location> stops = List.of(new Location(4, 9), new Location(4, 1));
+
+        assertThat(new MidpointStrategy().planRoute(warehouse, stops))
+                .containsExactly(new Location(4, 1), new Location(4, 9));
     }
 
     @Test

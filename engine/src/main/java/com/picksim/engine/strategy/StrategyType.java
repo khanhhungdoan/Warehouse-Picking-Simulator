@@ -6,7 +6,8 @@ import java.util.function.Supplier;
 public enum StrategyType {
     NEAREST_FIRST(NearestFirstStrategy::new),
     S_SHAPE(SShapeStrategy::new),
-    TWO_OPT(() -> new TwoOptStrategy(new NearestFirstStrategy()));
+    TWO_OPT(() -> new TwoOptStrategy(new NearestFirstStrategy())),
+    MIDPOINT(MidpointStrategy::new);
 
     private final Supplier<PickingStrategy> factory;
 

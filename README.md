@@ -8,15 +8,15 @@ In a 10-aisle warehouse with 10 pickers and 30 lines per order, the S-shape stra
 
 10 pickers, 200 random order sets of 100 orders. Every strategy gets the same order sets. The range is a 95% confidence interval.
 
-| Aisles | Lines per order | S-shape vs nearest-first | 2-opt vs nearest-first |
-|---|---|---|---|
-| 10 | 5 | -4.3% (-4.6 to -4.0) | +2.8% (+2.5 to +3.1) |
-| 10 | 15 | +2.0% (+1.6 to +2.3) | +2.1% (+1.8 to +2.5) |
-| 10 | 30 | **+14.3%** (+13.8 to +14.7) | +0.8% (+0.5 to +1.1) |
-| 5 | 30 | -4.4% (-5.2 to -3.6) | +1.2% (+0.8 to +1.6) |
-| 20 | 30 | +2.6% (+2.4 to +2.9) | +3.5% (+3.2 to +3.7) |
+| Aisles | Lines per order | S-shape vs nearest-first | 2-opt vs nearest-first | Midpoint vs nearest-first |
+|---|---|---|---|---|
+| 10 | 5 | -4.3% (-4.6 to -4.0) | +2.8% (+2.5 to +3.1) | -2.0% (-2.3 to -1.6) |
+| 10 | 15 | +2.0% (+1.6 to +2.3) | +2.1% (+1.8 to +2.5) | -3.6% (-4.0 to -3.2) |
+| 10 | 30 | **+14.3%** (+13.8 to +14.7) | +0.8% (+0.5 to +1.1) | -5.3% (-5.7 to -4.9) |
+| 5 | 30 | -4.4% (-5.2 to -3.6) | +1.2% (+0.8 to +1.6) | -9.6% (-10.5 to -8.8) |
+| 20 | 30 | +2.6% (+2.4 to +2.9) | +3.5% (+3.2 to +3.7) | -0.4% (-0.7 to -0.1) |
 
-No strategy wins everywhere. 2-opt gives a small gain in every case tested. S-shape gives a large gain in one situation and a loss in others.
+No strategy wins everywhere. 2-opt gives a small gain in every case tested. S-shape gives a large gain in one situation and a loss in others. Midpoint never beat nearest-first here: it comes close with small orders and falls further behind as orders grow, when its routes get up to 11% longer (24% in the 5-aisle case).
 
 Run the experiment yourself (about 15 seconds, needs Java 21):
 
@@ -39,6 +39,7 @@ On Windows, use `.\mvnw.cmd` instead of `./mvnw`.
 - `NEAREST_FIRST`: always walk to the closest remaining stop. This is the baseline.
 - `S_SHAPE`: go up one aisle and down the next, visiting each aisle once.
 - `TWO_OPT`: start from nearest-first, then reverse parts of the route while that makes it shorter.
+- `MIDPOINT`: take the front half of each aisle on the way out and the back half on the way back.
 
 **Simulation:** a discrete-event simulation, which means the clock jumps from one event to the next. An aisle fits one picker at a time, and others wait at its entrance. The same seed always gives the same result.
 
