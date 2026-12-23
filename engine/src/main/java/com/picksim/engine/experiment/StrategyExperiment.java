@@ -52,6 +52,13 @@ public final class StrategyExperiment {
         run(10, 30, 10, 2, allStrategies());
         run(10, 30, 10, SimulationConfig.UNLIMITED, allStrategies());
 
+        // In 5 aisles, 10 pickers is more than the aisles can hold. Does the gain survive saturation?
+        section("Saturation: 5 aisles, 30 lines per order");
+        for (int pickers : new int[] {3, 5, 10}) {
+            run(5, 30, pickers, 1, allStrategies());
+        }
+        run(5, 30, 10, 2, allStrategies());
+
         // Is the S-shape gain from entering each aisle once, or from the serpentine itself?
         section("Control: one visit per aisle without the serpentine");
         Map<String, Supplier<PickingStrategy>> control = new LinkedHashMap<>();

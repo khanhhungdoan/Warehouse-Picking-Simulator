@@ -12,7 +12,7 @@ The busy case is 10 aisles, 10 pickers and 30 lines per order. Each number comes
 
 ### Why S-shape wins in the busy case
 
-S-shape enters each aisle with stops exactly once, which is the minimum. Each entry is a chance to find the aisle occupied, so fewer entries mean less waiting.
+S-shape enters each aisle with stops exactly once, which is the minimum. Each entry is a chance to find the aisle occupied, so fewer entries mean less waiting, as long as the aisles are not full anyway (see "Too much congestion reverses it" below).
 
 | Strategy | Throughput vs nearest-first | Distance vs nearest-first | Aisle entries per order | Time spent waiting |
 |---|---|---|---|---|
@@ -40,6 +40,21 @@ With one picker, S-shape is slightly worse than nearest-first. The gain grows as
 | 5 | +9.5% (+9.3 to +9.7) | 13% | 4% |
 | 10 | +14.3% (+13.8 to +14.7) | 29% | 19% |
 
+### Too much congestion reverses it
+
+The gain is not "the more congestion, the better". It rises with congestion, then turns negative when the aisles are saturated (5 aisles, 30 lines per order):
+
+| Pickers | Pickers per aisle | Nearest-first waiting | S-shape waiting | S-shape vs nearest-first |
+|---|---|---|---|---|
+| 3 | 1 | 10% | 2% | +7.1% (+6.8 to +7.5) |
+| 5 | 1 | 24% | 16% | +9.0% (+8.1 to +9.9) |
+| 10 | 1 | 53% | 53% | **-4.4%** (-5.2 to -3.6) |
+| 10 | 2 | 19% | 16% | +1.8% (+1.1 to +2.5) |
+
+Ten pickers in five single-picker aisles is saturation: at most five can work at once, so the other five are always queueing. S-shape still enters fewer aisles (5.00 against 5.45 per order), yet both wait 53% of the time. Fewer entries no longer help, because the aisles are busy either way. Throughput is then limited by how long pickers spend inside aisles, and S-shape's routes are 4% longer. This is my explanation of the numbers; the simulator does not measure time spent inside aisles separately.
+
+The last row supports it: in the same building with the same ten pickers, room for two pickers per aisle cuts waiting from 53% to 19%, and S-shape is ahead again.
+
 ### The result depends on one assumption
 
 The model assumes one picker fills a whole aisle, even a 30-bay one. That is the strictest possible assumption, and the result depends on it (10 pickers, 30 lines per order):
@@ -54,7 +69,7 @@ So S-shape is the best choice only in narrow aisles where pickers cannot pass ea
 
 ### Other cases
 
-S-shape loses with small orders (-4.3% at 5 lines per order) and in a small 5-aisle building (-4.4%). 2-opt gives a small gain in every case tested. Midpoint never beat nearest-first. `StrategyExperiment` prints all cases.
+S-shape loses with small orders (-4.3% at 5 lines per order). 2-opt gives a small gain in every case tested. Midpoint never beat nearest-first. `StrategyExperiment` prints all cases.
 
 Run the experiment yourself (about 40 seconds, needs Java 21):
 
