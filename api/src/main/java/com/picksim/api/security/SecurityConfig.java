@@ -12,6 +12,9 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.provisioning.InMemoryUserDetailsManager;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.www.BasicAuthenticationFilter;
+
+import java.time.Clock;
 
 @Configuration
 class SecurityConfig {
@@ -20,7 +23,7 @@ class SecurityConfig {
     private static final String PLANNER = "PLANNER";
 
     @Bean
-    SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+    SecurityFilterChain securityFilterChain(HttpSecurity http, LoginAttemptLimiter limiter) throws Exception {
         return http
                 .authorizeHttpRequests(requests -> requests
                         .requestMatchers(HttpMethod.POST, "/api/warehouses").hasRole(ADMIN)
@@ -30,11 +33,18 @@ class SecurityConfig {
                         // A new endpoint stays closed until someone decides who may use it.
                         .anyRequest().denyAll())
                 .httpBasic(Customizer.withDefaults())
+                .addFilterBefore(new LoginRateLimitFilter(limiter), BasicAuthenticationFilter.class)
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 // No cookies are used, and POST accepts only JSON, which another website cannot send
                 // without a CORS permission that this API never gives. See the threat model in the README.
                 .csrf(csrf -> csrf.disable())
                 .build();
+    }
+
+    /** A separate bean so tests can control time. */
+    @Bean
+    Clock clock() {
+        return Clock.systemUTC();
     }
 
     @Bean

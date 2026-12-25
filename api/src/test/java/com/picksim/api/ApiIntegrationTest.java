@@ -28,6 +28,7 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -91,6 +92,24 @@ class ApiIntegrationTest {
         mvc.perform(get("/api/warehouses")).andExpect(status().isUnauthorized());
         mvc.perform(get("/api/warehouses").with(httpBasic("admin", "wrong"))).andExpect(status().isUnauthorized());
         send(post("/api/comparisons"), comparison(1, 10, 5)).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void blocksAnAddressAfterFiveWrongPasswordsEvenWithTheRightPassword() throws Exception {
+        // Its own address, so the block does not affect the other tests (they use 127.0.0.1).
+        RequestPostProcessor attacker = request -> {
+            request.setRemoteAddr("192.0.2.10");
+            return request;
+        };
+        for (int i = 0; i < 5; i++) {
+            mvc.perform(get("/api/warehouses").with(attacker).with(httpBasic("admin", "guess-" + i)))
+                    .andExpect(status().isUnauthorized());
+        }
+
+        mvc.perform(get("/api/warehouses").with(attacker).with(ADMIN))
+                .andExpect(status().isTooManyRequests())
+                .andExpect(header().string("Retry-After", "900"));
+        mvc.perform(get("/api/warehouses").with(ADMIN)).andExpect(status().isOk());
     }
 
     @Test

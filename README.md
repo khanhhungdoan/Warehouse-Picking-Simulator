@@ -122,6 +122,7 @@ To send your own orders:
 | Access without an account | Every endpoint needs a login. Endpoints without an explicit rule are closed to everyone. |
 | Planner acts as admin | Roles are checked on the server, and tests cover it. |
 | Huge simulations that block the server | Upper limits on warehouse size, pickers, orders and lines. The largest allowed comparison (50 aisles x 100 bays, 50 pickers, 500 orders of 50 lines, all strategies) took about 0.35 seconds of simulation on a 4-core test machine. |
+| Password guessing (brute force) | After 5 wrong passwords from one IP address within 15 minutes, that address is blocked for 15 minutes. See "Login rate limit" below. |
 | SQL injection | All queries go through JPA with parameters. |
 | Stolen passwords from the code or logs | Passwords come from environment variables, are hashed with BCrypt in memory and are left out of error messages. Missing or short ones stop the app at startup. |
 | Vulnerable libraries | Dependabot suggests updates, and CI fails a pull request that adds a library with a known vulnerability. |
@@ -130,6 +131,25 @@ To send your own orders:
 **Deliberately not handled:**
 
 - **HTTPS.** Basic authentication sends the password with every request, so a real deployment needs HTTPS in front. The Compose file only listens on your own computer.
-- **Password guessing and request rate limits.** There is no lockout or limit on requests per user, and no limit on the size of a request body.
+- **General rate limits.** Only failed logins are limited. A logged-in user can still send many requests, and there is no limit on the size of a request body.
 - **User management.** There are two fixed accounts. Real use would need users in a database or a company login.
 - **Private results.** Every logged-in user can read all results.
+
+## Login rate limit
+
+Basic authentication sends a username and password with every request, so an attacker can try passwords one after another. To stop this, the API counts wrong passwords per IP address. After 5 wrong passwords in 15 minutes, every request from that address gets `429 Too Many Requests` for 15 minutes, even with the right password. The `Retry-After` header says how many seconds are left. A correct password resets the count.
+
+Choices I made:
+
+- **Block the IP address, not the account.** If I locked the account, an attacker could lock out the real admin just by typing wrong passwords on purpose. That would hurt availability, one part of the CIA triad.
+- **Use the address of the TCP connection, not the `X-Forwarded-For` header.** The client writes that header itself, so an attacker could send a new fake address with every request and never get blocked.
+- **Only requests with a password count.** A request with no password is not a guess.
+
+Limits I know about:
+
+- **Shared addresses.** Many users behind one router (NAT), such as a school or office network, share one public IP address. One person guessing would block all of them.
+- **Many addresses.** An attacker with many IP addresses, for example a botnet, gets 5 tries from each one. IPv6 makes it easy to get many addresses.
+- **Behind a proxy.** If the API ran behind a reverse proxy, every request would come from the proxy's address. Then the proxy would need to pass the real address, and the API would need to trust that header only from the proxy.
+- **Memory only.** The counts are lost when the app restarts, and two copies of the app would not share them.
+
+The code is in `LoginAttemptLimiter` and `LoginRateLimitFilter`. Tests check the block, its end, the reset and that other addresses are not affected.
