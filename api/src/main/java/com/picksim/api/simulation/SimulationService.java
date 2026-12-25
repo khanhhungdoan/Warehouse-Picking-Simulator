@@ -59,15 +59,22 @@ class SimulationService {
         return runs.saveAll(results).stream().map(SimulationRunEntity::toResponse).toList();
     }
 
-    SimulationResponse get(long id) {
-        return runs.findById(id)
-                .map(SimulationRunEntity::toResponse)
+    /**
+     * Someone else's run answers 404, exactly like a run that does not exist. A 403 would tell the
+     * caller that the id exists, so they could find out which runs other people have.
+     */
+    SimulationResponse get(long id, Viewer viewer) {
+        var run = viewer.admin() ? runs.findById(id) : runs.findByIdAndCreatedBy(id, viewer.username());
+        return run.map(SimulationRunEntity::toResponse)
                 .orElseThrow(() -> new NotFoundException("Simulation " + id + " does not exist"));
     }
 
-    List<SimulationResponse> latestFor(long warehouseId) {
+    List<SimulationResponse> latestFor(long warehouseId, Viewer viewer) {
         findWarehouse(warehouseId);
-        return runs.findTop50ByWarehouseIdOrderByIdDesc(warehouseId).stream()
+        var latest = viewer.admin()
+                ? runs.findTop50ByWarehouseIdOrderByIdDesc(warehouseId)
+                : runs.findTop50ByWarehouseIdAndCreatedByOrderByIdDesc(warehouseId, viewer.username());
+        return latest.stream()
                 .map(SimulationRunEntity::toResponse)
                 .toList();
     }

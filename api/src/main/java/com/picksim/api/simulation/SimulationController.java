@@ -2,6 +2,7 @@ package com.picksim.api.simulation;
 
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -37,13 +38,13 @@ class SimulationController {
     }
 
     @GetMapping("/simulations/{id}")
-    SimulationResponse get(@PathVariable long id) {
-        return service.get(id);
+    SimulationResponse get(@PathVariable long id, Authentication user) {
+        return service.get(id, Viewer.of(user));
     }
 
-    /** The 50 newest runs for one warehouse. */
+    /** The 50 newest runs for one warehouse that this user may see. */
     @GetMapping("/simulations")
-    List<SimulationResponse> latest(@RequestParam long warehouseId) {
-        return service.latestFor(warehouseId);
+    List<SimulationResponse> latest(@RequestParam long warehouseId, Authentication user) {
+        return service.latestFor(warehouseId, Viewer.of(user));
     }
 }

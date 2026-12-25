@@ -88,6 +88,22 @@ class ApiIntegrationTest {
     }
 
     @Test
+    void plannersCannotSeeRunsThatAreNotTheirs() throws Exception {
+        long warehouseId = createWarehouse();
+        int adminRun = runSimulation(warehouseId, ADMIN);
+        int plannerRun = runSimulation(warehouseId, PLANNER);
+
+        // Not 403: the planner must not even learn that the run exists.
+        mvc.perform(get("/api/simulations/" + adminRun).with(PLANNER)).andExpect(status().isNotFound());
+        mvc.perform(get("/api/simulations").param("warehouseId", "" + warehouseId).with(PLANNER))
+                .andExpect(jsonPath("$[*].id", contains(plannerRun)));
+
+        mvc.perform(get("/api/simulations/" + plannerRun).with(ADMIN)).andExpect(status().isOk());
+        mvc.perform(get("/api/simulations").param("warehouseId", "" + warehouseId).with(ADMIN))
+                .andExpect(jsonPath("$[*].id", contains(plannerRun, adminRun)));
+    }
+
+    @Test
     void rejectsCallersWithoutValidCredentials() throws Exception {
         mvc.perform(get("/api/warehouses")).andExpect(status().isUnauthorized());
         mvc.perform(get("/api/warehouses").with(httpBasic("admin", "wrong"))).andExpect(status().isUnauthorized());
@@ -186,6 +202,13 @@ class ApiIntegrationTest {
                 .andExpect(status().isCreated())
                 .andReturn().getResponse().getContentAsString();
         return JsonPath.<Integer>read(response, "$.id");
+    }
+
+    private int runSimulation(long warehouseId, RequestPostProcessor user) throws Exception {
+        String response = send(post("/api/simulations").with(user), simulation(warehouseId, 1, 4, 1))
+                .andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString();
+        return JsonPath.read(response, "$.id");
     }
 
     private ResultActions send(MockHttpServletRequestBuilder request, String json) throws Exception {

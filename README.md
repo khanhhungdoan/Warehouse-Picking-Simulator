@@ -98,7 +98,7 @@ These commands are for Bash. On Windows, run them in Git Bash.
 | `GET /api/warehouses`, `GET /api/warehouses/{id}` | admin, planner | Read warehouses |
 | `POST /api/simulations` | admin, planner | Run one strategy on orders you send |
 | `POST /api/comparisons` | admin, planner | Run all strategies on orders generated from a seed |
-| `GET /api/simulations?warehouseId=1`, `GET /api/simulations/{id}` | admin, planner | Read saved results |
+| `GET /api/simulations?warehouseId=1`, `GET /api/simulations/{id}` | admin, planner | Read saved results. Planners only see their own runs, admins see all. |
 
 To send your own orders:
 
@@ -121,6 +121,7 @@ To send your own orders:
 |---|---|
 | Access without an account | Every endpoint needs a login. Endpoints without an explicit rule are closed to everyone. |
 | Planner acts as admin | Roles are checked on the server, and tests cover it. |
+| Reading someone else's results (broken access control) | Planners only get runs they created. Asking for another user's run by id gives 404, the same as a run that does not exist, so a planner cannot even find out which ids exist. Admins see every run. |
 | Huge simulations that block the server | Upper limits on warehouse size, pickers, orders and lines. The largest allowed comparison (50 aisles x 100 bays, 50 pickers, 500 orders of 50 lines, all strategies) took about 0.35 seconds of simulation on a 4-core test machine. |
 | Password guessing (brute force) | After 5 wrong passwords from one IP address within 15 minutes, that address is blocked for 15 minutes. See "Login rate limit" below. |
 | SQL injection | All queries go through JPA with parameters. |
@@ -133,7 +134,7 @@ To send your own orders:
 - **HTTPS.** Basic authentication sends the password with every request, so a real deployment needs HTTPS in front. The Compose file only listens on your own computer.
 - **General rate limits.** Only failed logins are limited. A logged-in user can still send many requests, and there is no limit on the size of a request body.
 - **User management.** There are two fixed accounts. Real use would need users in a database or a company login.
-- **Private results.** Every logged-in user can read all results.
+- **Private warehouses.** Results are private, but every logged-in user can still see all warehouses. With only one planner account, private results mostly hide the admin's runs from the planner today. They matter more once there are real user accounts.
 
 ## Login rate limit
 
