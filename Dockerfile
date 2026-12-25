@@ -1,10 +1,13 @@
-FROM maven:3-eclipse-temurin-21 AS build
+# The JDK image only sets the Java version (21, a long-term support release).
+# The Maven version comes from the Maven wrapper in .mvn/wrapper, the same one CI uses.
+FROM eclipse-temurin:21-jdk-alpine AS build
 WORKDIR /src
-COPY pom.xml .
+COPY .mvn .mvn
+COPY mvnw pom.xml ./
 COPY engine engine
 COPY api api
 # Tests run in CI. They need Docker themselves, so they cannot run inside this build.
-RUN mvn -q -B package -DskipTests
+RUN ./mvnw -q -B package -DskipTests
 
 FROM eclipse-temurin:21-jre-alpine
 RUN adduser -S -D -H picksim
