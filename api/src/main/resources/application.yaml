@@ -1,3 +1,13 @@
+server:
+  # Read X-Forwarded-For (the client's real address) and X-Forwarded-Proto (http or https)
+  # from the proxy in front of the API, but only when the request comes from a trusted address.
+  forward-headers-strategy: native
+  tomcat:
+    remoteip:
+      # A regular expression of trusted proxy addresses. Only this computer by default.
+      # Anyone else's X-Forwarded-For header is ignored, so it cannot be used to fake an address.
+      internal-proxies: ${TRUSTED_PROXY:127\.0\.0\.1|0:0:0:0:0:0:0:1}
+
 spring:
   datasource:
     url: ${DB_URL}

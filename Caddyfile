@@ -1,0 +1,12 @@
+# Caddy is the only way into the API. It handles HTTPS and passes requests on to the API container.
+#
+# "localhost" makes Caddy create its own local certificate authority and certificate.
+# Browsers do not trust it by default, see the README. A real server would use its public
+# domain name here instead, and Caddy would get a trusted certificate from Let's Encrypt.
+#
+# Caddy also redirects every http:// request to https:// automatically.
+localhost {
+	# Caddy sets X-Forwarded-For to the address it really sees. It ignores the header if a
+	# client sends one itself, so clients cannot fake their address through Caddy.
+	reverse_proxy api:8080
+}

@@ -76,17 +76,25 @@ Simplifications: by default one picker fills a whole aisle, and the result depen
 
 ## Run the API
 
-You need Docker.
+You need Docker, and ports 80 and 443 must be free on your computer.
 
 1. Copy `.env.example` to `.env` and choose your passwords.
 2. Run `docker compose up --build`.
-3. Create a warehouse, then compare the strategies:
+3. Copy Caddy's local root certificate so curl can check the HTTPS connection:
 
 ```
-curl -u admin:YOUR_ADMIN_PASSWORD -H "Content-Type: application/json" http://localhost:8080/api/warehouses \
+docker compose cp caddy:/data/caddy/pki/authorities/local/root.crt caddy-root.crt
+```
+
+4. Create a warehouse, then compare the strategies:
+
+```
+curl --cacert caddy-root.crt -u admin:YOUR_ADMIN_PASSWORD -H "Content-Type: application/json" \
+  https://localhost/api/warehouses \
   -d '{"name":"Demo","aisles":10,"baysPerAisle":30,"aisleSpacingMetres":5,"baySpacingMetres":1}'
 
-curl -u planner:YOUR_PLANNER_PASSWORD -H "Content-Type: application/json" http://localhost:8080/api/comparisons \
+curl --cacert caddy-root.crt -u planner:YOUR_PLANNER_PASSWORD -H "Content-Type: application/json" \
+  https://localhost/api/comparisons \
   -d '{"warehouseId":1,"pickers":10,"seed":42,"orderCount":100,"linesPerOrder":30}'
 ```
 
@@ -124,6 +132,7 @@ To send your own orders:
 | Reading someone else's results (broken access control) | Planners only get runs they created. Asking for another user's run by id gives 404, the same as a run that does not exist, so a planner cannot even find out which ids exist. Admins see every run. |
 | Huge simulations that block the server | Upper limits on warehouse size, pickers, orders and lines. The largest allowed comparison (50 aisles x 100 bays, 50 pickers, 500 orders of 50 lines, all strategies) took about 0.35 seconds of simulation on a 4-core test machine. |
 | Password guessing (brute force) | After 5 wrong passwords from one IP address within 15 minutes, that address is blocked for 15 minutes. See "Login rate limit" below. |
+| Reading passwords on the network | All traffic goes through Caddy over HTTPS. See "HTTPS with Caddy" below. |
 | SQL injection | All queries go through JPA with parameters. |
 | Stolen passwords from the code or logs | Passwords come from environment variables, are hashed with BCrypt in memory and are left out of error messages. Missing or short ones stop the app at startup. |
 | Vulnerable libraries | Dependabot suggests updates, and CI fails a pull request that adds a library with a known vulnerability. |
@@ -131,7 +140,7 @@ To send your own orders:
 
 **Deliberately not handled:**
 
-- **HTTPS.** Basic authentication sends the password with every request, so a real deployment needs HTTPS in front. The Compose file only listens on your own computer.
+- **A publicly trusted certificate.** The certificate comes from Caddy's own local certificate authority, so only computers that add its root certificate trust it. A real server would need a public domain name, and then Caddy could get a trusted certificate from Let's Encrypt.
 - **General rate limits.** Only failed logins are limited. A logged-in user can still send many requests, and there is no limit on the size of a request body.
 - **User management.** There are two fixed accounts. Real use would need users in a database or a company login.
 - **Private warehouses.** Results are private, but every logged-in user can still see all warehouses. With only one planner account, private results mostly hide the admin's runs from the planner today. They matter more once there are real user accounts.
@@ -150,7 +159,20 @@ Limits I know about:
 
 - **Shared addresses.** Many users behind one router (NAT), such as a school or office network, share one public IP address. One person guessing would block all of them.
 - **Many addresses.** An attacker with many IP addresses, for example a botnet, gets 5 tries from each one. IPv6 makes it easy to get many addresses.
-- **Behind a proxy.** If the API ran behind a reverse proxy, every request would come from the proxy's address. Then the proxy would need to pass the real address, and the API would need to trust that header only from the proxy.
 - **Memory only.** The counts are lost when the app restarts, and two copies of the app would not share them.
 
 The code is in `LoginAttemptLimiter` and `LoginRateLimitFilter`. Tests check the block, its end, the reset and that other addresses are not affected.
+
+## HTTPS with Caddy
+
+Basic authentication sends the password with every request. Over plain HTTP, anyone on the same network, for example the same Wi-Fi, could read it. So the API now sits behind Caddy, a reverse proxy that handles HTTPS.
+
+- **HTTPS (TLS) encrypts the traffic** between the client and Caddy. Caddy then passes the request to the API inside the Docker network.
+- **http:// redirects to https://.** Caddy answers every plain HTTP request with a redirect (308).
+- **The API cannot be reached directly.** It has no published port, so the only way in is through Caddy on port 443.
+- **HSTS header.** HTTPS responses include `Strict-Transport-Security: max-age=31536000`. It tells browsers to use only HTTPS for this site for one year, so a later visit cannot be pushed back to plain HTTP. It is not sent over plain HTTP, because an attacker in the middle could remove it there anyway. Browsers may ignore it for `localhost`, but it works on a real domain.
+
+**Keeping the rate limit working.** Behind a proxy, every request reaches the API from Caddy's address. Without changes, 5 wrong passwords from anyone would block everyone. Caddy sends the client's real address in the `X-Forwarded-For` header, and the API uses that header, but only when the request comes from Caddy's fixed address `172.28.0.10`. From anyone else the header is ignored, because clients could otherwise send a fake address with every guess. Caddy also replaces any `X-Forwarded-For` header that a client sends itself.
+
+Tests on a real web server check both sides: through the trusted proxy, a client is blocked after 5 wrong passwords while another client behind the same proxy is not, and from an untrusted address, a new fake `X-Forwarded-For` with every guess does not get around the block.
+

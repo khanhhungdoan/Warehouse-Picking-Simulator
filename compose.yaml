@@ -24,9 +24,33 @@ services:
       DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:?Set ADMIN_PASSWORD in .env}
       PLANNER_PASSWORD: ${PLANNER_PASSWORD:?Set PLANNER_PASSWORD in .env}
+      # The API trusts the X-Forwarded-For header only from this address, which is Caddy's.
+      # A Java regular expression, so the dots are escaped.
+      TRUSTED_PROXY: '172\.28\.0\.10'
+    # No "ports" on purpose: the API cannot be reached from outside Docker, only through Caddy.
+
+  caddy:
+    image: caddy:2-alpine
+    depends_on:
+      - api
     ports:
-      # Only reachable from this computer. There is no HTTPS here, so do not expose it as it is.
-      - "127.0.0.1:8080:8080"
+      # Only reachable from this computer.
+      - "127.0.0.1:80:80"
+      - "127.0.0.1:443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+    networks:
+      default:
+        # A fixed address, so the API knows which address to trust.
+        ipv4_address: 172.28.0.10
+
+networks:
+  default:
+    ipam:
+      config:
+        - subnet: 172.28.0.0/24
 
 volumes:
   db-data:
+  caddy-data:
