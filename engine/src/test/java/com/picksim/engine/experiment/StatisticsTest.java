@@ -56,6 +56,13 @@ class StatisticsTest {
     }
 
     @Test
+    void marginOfErrorOfOneValueFailsInsteadOfReturningNaN() {
+        assertThatThrownBy(() -> of(5).marginOfError95())
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("at least 2 values");
+    }
+
+    @Test
     void meanOfNoValuesFailsInsteadOfReturningZero() {
         assertThatThrownBy(() -> new Statistics().mean()).isInstanceOf(NoSuchElementException.class);
     }
