@@ -23,4 +23,33 @@
   <properties>
     <java.version>21</java.version>
   </properties>
+
+  <build>
+    <plugins>
+      <!-- Stops the build early with a clear message on a too old Maven or Java.
+           The wrapper (./mvnw) already uses the right Maven, so this mainly helps a plain "mvn". -->
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-enforcer-plugin</artifactId>
+        <executions>
+          <execution>
+            <id>require-maven-and-java</id>
+            <goals>
+              <goal>enforce</goal>
+            </goals>
+            <configuration>
+              <rules>
+                <requireMavenVersion>
+                  <version>[3.9,)</version>
+                </requireMavenVersion>
+                <requireJavaVersion>
+                  <version>[${java.version},)</version>
+                </requireJavaVersion>
+              </rules>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+    </plugins>
+  </build>
 </project>
