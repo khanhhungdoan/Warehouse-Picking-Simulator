@@ -103,7 +103,9 @@ class SimulationService {
     private static OrderLine toOrderLine(LineRequest line, Warehouse warehouse) {
         if (!warehouse.contains(new Location(line.aisle(), line.bay()))) {
             throw new InvalidRequestException(
-                    "This warehouse has no shelf at aisle " + line.aisle() + ", bay " + line.bay());
+                    "This warehouse has no shelf at aisle " + line.aisle() + ", bay " + line.bay()
+                            + ". Aisles are numbered 0 to " + (warehouse.aisles() - 1)
+                            + " and bays 1 to " + warehouse.baysPerAisle() + ".");
         }
         return new OrderLine(warehouse.itemAt(line.aisle(), line.bay()), line.quantity());
     }

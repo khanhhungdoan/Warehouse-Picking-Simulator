@@ -37,6 +37,17 @@ class WarehouseTest {
     }
 
     @Test
+    void aislesStartAtZeroAndBaysStartAtOne() {
+        // 3 aisles numbered 0 to 2; 10 bays numbered 1 to 10, because bay 0 is the front cross-aisle.
+        assertThat(warehouse.contains(new Location(0, 1))).isTrue();
+        assertThat(warehouse.contains(new Location(2, 10))).isTrue();
+        assertThat(warehouse.contains(new Location(-1, 1))).isFalse();
+        assertThat(warehouse.contains(new Location(3, 1))).isFalse();
+        assertThat(warehouse.contains(new Location(0, 0))).isFalse();
+        assertThat(warehouse.contains(new Location(0, 11))).isFalse();
+    }
+
+    @Test
     void rejectsImpossibleLayoutsAndUnknownShelves() {
         assertThatThrownBy(() -> new Warehouse(0, 10, 5, 1)).isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> new Warehouse(1, 10, Double.NaN, 1)).isInstanceOf(IllegalArgumentException.class);
