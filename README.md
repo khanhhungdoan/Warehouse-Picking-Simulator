@@ -115,6 +115,11 @@ To send your own orders:
  "orders": [{"lines": [{"aisle": 1, "bay": 4, "quantity": 2}]}]}
 ```
 
+Aisles are numbered from 0, bays from 1. Aisle 0 is the one next to the depot, and bay 0 is the
+walkway at the front, so it holds no shelf. In the demo warehouse above (10 aisles, 30 bays),
+`aisle` goes from 0 to 9 and `bay` from 1 to 30. So `"aisle": 1` is the second aisle, and
+`"aisle": 10` is rejected.
+
 ## Tests
 
 `./mvnw verify` runs all tests. Docker must be running, because the API tests start a real PostgreSQL. I check simulation times against calculations done by hand, compare 2-opt with the best route found by trying every route on small orders, and test that the API rejects missing logins, wrong roles and bad input.

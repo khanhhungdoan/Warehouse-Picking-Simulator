@@ -164,7 +164,8 @@ class ApiIntegrationTest {
         long warehouseId = createWarehouse();
         send(post("/api/simulations").with(PLANNER), simulation(warehouseId, 4, 1, 1))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.detail", containsString("no shelf")));
+                .andExpect(jsonPath("$.detail", containsString("no shelf")))
+                .andExpect(jsonPath("$.detail", containsString("Aisles are numbered 0 to 3 and bays 1 to 10")));
         send(post("/api/simulations").with(PLANNER), simulation(warehouseId, 1, 1, 0))
                 .andExpect(status().isBadRequest());
         send(post("/api/simulations").with(PLANNER),
