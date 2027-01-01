@@ -39,7 +39,7 @@ The gain needs congestion, but too much congestion reverses it (30 lines per ord
 
 With one picker, there is nothing to wait for, so S-shape's longer route makes it slightly worse. With ten pickers in five aisles, the aisles are full all the time. S-shape still enters fewer aisles, but both strategies wait 53% of the time, so S-shape's 4% longer routes cost it. My explanation is that throughput then depends on how long pickers stay inside the aisles, but the simulator does not measure that directly.
 
-So S-shape is the best choice only in narrow aisles where pickers cannot pass each other, and only while the aisles are not completely full. 2-opt gives a small gain in every case I tested. `StrategyExperiment` prints all cases.
+So S-shape is the best choice only in narrow aisles where pickers cannot pass each other, and only while the aisles are not completely full. 2-opt always walked 4% to 7% less than nearest-first and gained 0.8% to 4.0% throughput in 16 of the 19 cases. It lost in the other 3, all in the crowded 5-aisle layout (up to -1.8% with 5 pickers). In all 3 it waited more than nearest-first (27% of the time instead of 24% with 5 pickers), so the shorter route did not pay off. `StrategyExperiment` prints all cases.
 
 Run the experiment (about 40 seconds, needs Java 21):
 
